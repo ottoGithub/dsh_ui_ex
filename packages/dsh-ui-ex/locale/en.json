@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH UI enhancements",
-    "description": "Right-click a workspace or unarchived session and choose Open in new window to connect to the same local DSH Host in an Edge or Chrome app window. Workspaces sort by recent activity with pinned rows first. Check or toggle pins in the row menu. Manual ordering is temporary. Explorer can open folders, folder backgrounds and drives in the current DSH window. Registering the Windows 11 Explorer menu requests administrator rights once. Separate windows and Explorer integration require Windows. Each feature has its own switch."
+    "description": "Enable or disable each feature from the plugin configuration page: workspace recency sorting and pinning, opening workspaces or unarchived sessions in a separate Chrome or Edge app window, and opening folders from Windows Explorer. All windows connect to the same local DSH Host. Registering the Windows 11 Explorer menu requests administrator rights once. Switches take effect immediately."
   }
 }

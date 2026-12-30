@@ -104,6 +104,8 @@ uiEx.define({
 
 响应：`{ ok: true, value }` 或 `{ ok: false, error, message? }`。路由注册为 `auth: 'required'`，由 Web Server 的准入同时完成 Host/Origin 栅栏与 Peer 认证，并限制请求体大小（1 MiB）。
 
+`Config` 从 `FEATURES` 和每个模块的 `defaults` 生成：每个功能对应一个 `volatile` 开关，支持 `true`/`false` 或包含 `enabled` 及模块参数的对象。Host 监听 `loader/volatile-update`，只销毁或挂载发生变化的功能子上下文，主插件与 RPC 路由保持运行。Client 通过 `plugins.bundle.config` 把配置表单直接放在插件总览页顶部，经 `configForms.get('ui-ex')` 读取状态并用 `mutate` 写入 `features/<id>`；同一窗口立即刷新，其他窗口最多两秒内同步卸载或挂载对应 UI 和后台任务。DSH 的组件列表对应 Host 插件行，而浏览器端产物按 npm 包加载，因此保持一个组件、在总览页直接展示功能开关，避免增加必须保持开启的运行时组件。
+
 ## 功能开关
 
 `cordis.patch.yml` 里默认全开：
@@ -118,7 +120,7 @@ config:
 - `true` / `false`：启用或停用。
 - 对象：在启用之外覆盖 `defaults`，例如 `open-in-dsh: { enabled: true, autoInstall: false }`。
 - 用户的 profile patch 若要改，必须**整块复制**该行（覆盖层会替换整个 `config`）。
-- 浏览器侧只激活 Host 报告为启用的功能；Host 不可达时退回构建期默认值（每个功能 `defaultEnabled`，缺省为启用）。
+- 浏览器侧持续跟随 Host 报告的启用集合；每个功能在独立子 `Fiber` 中运行，关闭时释放其菜单、图标、监听器和定时器。Host 暂不可达时首次使用构建期默认值，之后保留当前状态并继续重试。
 
 ## 构建
 

@@ -1,8 +1,8 @@
 # DeepSeek Harness UI enhancements.
 #
 # One row for the whole suite. Everything a feature contributes is switched in
-# `config.features`: `true`/`false` turns a feature on or off, or use an object
-# to also override its options, e.g.
+# `config.features`. The plugin page edits these live switches; a manual YAML
+# edit can use `true`/`false` or an object to override module options, e.g.
 #
 #   open-in-dsh: { enabled: true, autoInstall: false }
 #

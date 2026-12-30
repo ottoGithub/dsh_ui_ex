@@ -7,4 +7,4 @@
  *
  * @module @local/dsh-ui-ex
  */
-export { apply, inject, name } from './src/host/index.js'
+export { apply, Config, inject, name } from './src/host/index.js'

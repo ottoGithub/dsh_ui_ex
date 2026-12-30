@@ -22,8 +22,10 @@ import {
   sendJson,
 } from './runtime.js'
 import { FEATURES } from './features.generated.js'
+import { Config } from './config.js'
 
 export const name = 'ui-ex'
+export { Config }
 
 /**
  * The route needs the web server, which exists in every browser-capable profile.
@@ -42,11 +44,16 @@ export const inject = ['webServer']
  * @param override - the row's value for this feature.
  * @returns the merged switches.
  */
+function valueOf(value) {
+  return typeof value?.get === 'function' ? value.get() : value
+}
+
 function resolveOptions(defaults, override) {
-  if (override === false) return { ...defaults, enabled: false }
-  if (override === true || override === undefined || override === null) return { ...defaults }
-  if (typeof override !== 'object') return { ...defaults }
-  return { ...defaults, ...override }
+  const value = valueOf(override)
+  if (value === false) return { ...defaults, enabled: false }
+  if (value === true || value === undefined || value === null) return { ...defaults }
+  if (typeof value !== 'object') return { ...defaults }
+  return { ...defaults, ...value }
 }
 
 /**
@@ -54,12 +61,10 @@ function resolveOptions(defaults, override) {
  * @param ctx - Host context with webServer and connection.
  * @param config - the row's config; `config.features` switches features.
  */
-export function apply(ctx, config) {
+export async function apply(ctx, config) {
   const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
   const home = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh')
   const rowConfig = config !== null && typeof config === 'object' ? config : {}
-  const overrides = rowConfig.features !== null && typeof rowConfig.features === 'object' ? rowConfig.features : {}
-
   const warn = message => {
     try {
       ctx.logger?.warn?.(`ui-ex: ${message}`)
@@ -70,15 +75,41 @@ export function apply(ctx, config) {
 
   const state = createStateStore({ directory: join(home, 'dsh-ui-ex'), warn })
 
-  /** id -> { rpc } for every feature that activated successfully. */
+  /** id -> feature API value for every module that activated successfully. */
   const active = new Map()
   /** ids the browser half should activate; the source of truth for switches. */
   const enabled = []
+  /** id -> { fiber, signature } for running feature modules. */
+  const running = new Map()
+  let disposed = false
+  let queue = Promise.resolve()
 
-  for (const feature of FEATURES) {
-    if (feature.platform && feature.platform !== process.platform) continue
-    const options = resolveOptions(feature.defaults ?? {}, overrides[feature.id])
-    if (options.enabled === false) continue
+  const desired = () => {
+    const features = rowConfig.features !== null && typeof rowConfig.features === 'object' ? rowConfig.features : {}
+    return FEATURES.flatMap(feature => {
+      if (feature.platform && feature.platform !== process.platform) return []
+      const options = resolveOptions(feature.defaults ?? {}, features[feature.id])
+      if (options.enabled === false) return []
+      return [{ feature, options, signature: JSON.stringify(options) }]
+    })
+  }
+
+  const stop = async id => {
+    const record = running.get(id)
+    if (record === undefined) return
+    running.delete(id)
+    active.delete(id)
+    const index = enabled.indexOf(id)
+    if (index >= 0) enabled.splice(index, 1)
+    try {
+      await record.fiber.dispose()
+    } catch (error) {
+      warn(`[${id}] dispose failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  const start = async ({ feature, options, signature }) => {
+    let instance
     const api = {
       ctx,
       options,
@@ -89,21 +120,58 @@ export function apply(ctx, config) {
       },
       warn: message => warn(`[${feature.id}] ${message}`),
     }
-    enabled.push(feature.id)
+    const fiber = ctx.plugin({
+      name: `ui-ex-${feature.id}`,
+      apply(inner) {
+        try {
+          const value = feature.setup(inner, { ...api, ctx: inner })
+          instance = value ?? {}
+          if (typeof instance.dispose === 'function') {
+            inner.effect(() => () => instance.dispose(), `ui-ex/${feature.id}: instance disposal`)
+          }
+        } catch (error) {
+          warn(`[${feature.id}] setup failed: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+          throw error
+        }
+      },
+    })
     try {
-      const instance = feature.setup(ctx, api)
-      active.set(feature.id, instance ?? {})
+      await fiber
     } catch (error) {
-      // One broken feature must not take its neighbours down.
       warn(`[${feature.id}] setup failed: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
-      enabled.splice(enabled.indexOf(feature.id), 1)
+    }
+    if (instance !== undefined && !disposed) {
+      running.set(feature.id, { fiber, signature })
+      active.set(feature.id, instance)
+      if (!enabled.includes(feature.id)) enabled.push(feature.id)
+    } else {
+      await fiber.dispose().catch(error => warn(`[${feature.id}] failed to clean up: ${String(error)}`))
     }
   }
 
-  if (active.size === 0) {
-    warn('no feature activated; the suite stays idle')
-    return
+  const reconcile = async () => {
+    if (disposed) return
+    const next = desired()
+    for (const feature of FEATURES) {
+      const target = next.find(item => item.feature.id === feature.id)
+      const current = running.get(feature.id)
+      if (current !== undefined && (target === undefined || target.signature !== current.signature)) {
+        await stop(feature.id)
+      }
+    }
+    for (const target of next) {
+      if (!running.has(target.feature.id)) await start(target)
+    }
   }
+
+  const schedule = () => {
+    queue = queue.then(reconcile).catch(error => {
+      warn(`feature switch update failed: ${error instanceof Error ? error.message : String(error)}`)
+    })
+    return queue
+  }
+
+  ctx.on('loader/volatile-update', () => { void schedule() })
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
@@ -153,13 +221,12 @@ export function apply(ctx, config) {
   }), `ui-ex: POST ${ROUTE}`)
 
   ctx.effect(() => () => {
-    for (const instance of active.values()) {
-      try {
-        instance.dispose?.()
-      } catch (error) {
-        warn(`dispose failed: ${error instanceof Error ? error.message : String(error)}`)
-      }
-    }
+    disposed = true
+    for (const record of running.values()) void record.fiber.dispose()
+    running.clear()
+    active.clear()
     void state.flushAll()
   }, 'ui-ex: feature disposal')
+
+  await schedule()
 }

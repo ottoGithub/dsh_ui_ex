@@ -23,6 +23,9 @@
   "engines": {
     "dsh": "^0.4.0-rc.1"
   },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.21.0"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",

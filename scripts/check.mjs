@@ -115,6 +115,19 @@ for (const name of await listModules(hostFeatureDir)) {
   }
 }
 
+// 4b. Every Host feature has a live switch in the exported plugin Config.
+{
+  try {
+    const hostEntry = await import(pathToFileURL(join(packageRoot, 'index.js')).href)
+    const switches = hostEntry.Config?.dict?.features?.dict ?? {}
+    for (const id of hostFeatureIds) {
+      check(switches[id]?.meta?.volatile === true, `config switch for ${id} is live`)
+    }
+  } catch (error) {
+    check(false, 'host Config entry exports a live feature schema', error instanceof Error ? error.message : String(error))
+  }
+}
+
 // 5. Client feature ids match the Host ids
 const clientFeatureDir = join(packageRoot, 'src', 'client', 'features')
 const clientFeatureIds = new Set()

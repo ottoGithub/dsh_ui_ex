@@ -30,6 +30,7 @@ window.__ModuleLoader__.load({
       // one degrades that feature instead of the whole suite.
       inject: ['slots', 'locale'],
       apply(ctx) {
+        registerUiExSettings(ctx, React)
         uiEx.start(ctx)
       },
     }

@@ -22,10 +22,11 @@ plugin_manager(action: "install_bundle", target: "E:\\github\\dsh_ui_ex\\package
 
 - 工作区排序与置顶立即生效；
 - 「从资源管理器打开」首次启动会弹一次 UAC 注册右键菜单（不想被自动提权，见下方开关）。
+- 打开 **插件 → DSH 界面强化**，在页面顶部直接开关每项功能；保存后立即生效，无需进入组件详情，也无需重启 DSH。
 
 ## 开关
 
-功能开关在 bundle 的 Host 行配置里（`config.features`，默认全开）：
+功能开关在 bundle 的 Host 行配置里（`config.features`，默认全开）。推荐直接使用插件页的图形开关，也可以手改 YAML：
 
 ```yaml
 config:
@@ -35,7 +36,7 @@ config:
     open-in-new-window: true
 ```
 
-在自己的 profile patch 里覆盖时**整块复制该行**（覆盖层替换整个 `config`），可以顺带改功能参数：
+插件页的开关通过 DSH 配置编辑器只改写对应字段，会自动处理 profile 覆盖层。手工在自己的 profile patch 里覆盖时仍需**整块复制该行**（覆盖层替换整个 `config`），可以顺带改功能参数：
 
 ```yaml
 features:
@@ -63,9 +64,10 @@ dsh_ui_ex/
 ## 开发
 
 ```powershell
+npm install                                            # 安装配置 schema 依赖
 node scripts/build.mjs                                # 重写 client.js 与 features.generated.js
 node scripts/check.mjs                                # 产物新鲜度 / 语法 / id 配对 / 路由 / patch / 图标
-node --test tests/open-in-new-window.test.mjs         # 新窗口导航、登录交接和异常处理
+npm test                                              # 新窗口、配置校验及 Host/Client 实时开关测试
 node scripts/new-feature.mjs sidebar-clock "侧栏时钟" "Sidebar clock"
 ```
 

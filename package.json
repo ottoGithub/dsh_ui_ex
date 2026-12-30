@@ -7,9 +7,16 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
-    "new-feature": "node scripts/new-feature.mjs"
+    "new-feature": "node scripts/new-feature.mjs",
+    "test": "node --test tests/open-in-new-window.test.mjs tests/feature-config.test.mjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.21.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.3.0"
   }
 }

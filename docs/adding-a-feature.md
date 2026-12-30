@@ -78,6 +78,7 @@ uiEx.define({
 - 图标优先复用 `api.icon`；确实需要新图形时优先用主题 token 着色的内联 SVG，并放在功能文件里。
 - 需要的客户端服务用 `ctx.get('contextMenus')` / `ctx.get('workspaces')` 等；`inject` 只加运行时硬依赖。
 - 每个注册都用 `ctx.effect` 或 `api.onDispose`，保证卸载干净。
+- 新模块的 `defaults` 会自动变成 `Config.features` 中的实时开关，也自动出现在插件配置页；中文/英文名称和说明可在 `src/client/shared/settings-page.js` 的字典与 `featureRows` 补充，未补充时以功能 id 显示。
 
 ## 4. 构建与自检
 
