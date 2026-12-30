@@ -39,21 +39,6 @@ export function sendJson(res, status, payload) {
 }
 
 /**
- * Answer a request that did not come from an authenticated same-origin page.
- * @param ctx - Host context exposing `connection`.
- * @param req - incoming request.
- * @param res - outgoing response.
- * @returns true when the request was rejected and already answered.
- */
-export function rejectUntrusted(ctx, req, res) {
-  const rejection = ctx.get('connection')?.requestRejection?.(req)
-  if (rejection === undefined) return false
-  res.statusCode = rejection
-  res.end()
-  return true
-}
-
-/**
  * Read a bounded JSON request body.
  * @param req - incoming request.
  * @returns `{ ok: true, value }`, or `{ ok: false, status }` for an unusable body.

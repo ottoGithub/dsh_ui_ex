@@ -19,7 +19,6 @@ import {
   ROUTE,
   createStateStore,
   readJsonBody,
-  rejectUntrusted,
   sendJson,
 } from './runtime.js'
 import { FEATURES } from './features.generated.js'
@@ -27,11 +26,14 @@ import { FEATURES } from './features.generated.js'
 export const name = 'ui-ex'
 
 /**
- * The route needs the web server and the browser-trust fence; both exist in
- * every browser-capable profile. Features that need more services look them up
- * with `ctx.get()` and degrade to a logged no-op instead of blocking activation.
+ * The route needs the web server, which exists in every browser-capable profile.
+ * The route keeps Web Server's `required` admission: the authenticated
+ * same-origin page calls it, so the Host/Origin fence and Peer authentication
+ * have already run before the handler is invoked. Features that need more
+ * services look them up with `ctx.get()` and degrade to a logged no-op instead
+ * of blocking activation.
  */
-export const inject = ['webServer', 'connection']
+export const inject = ['webServer']
 
 /**
  * Resolve one feature's effective switches: defaults, then row overrides.
@@ -74,6 +76,7 @@ export function apply(ctx, config) {
   const enabled = []
 
   for (const feature of FEATURES) {
+    if (feature.platform && feature.platform !== process.platform) continue
     const options = resolveOptions(feature.defaults ?? {}, overrides[feature.id])
     if (options.enabled === false) continue
     const api = {
@@ -105,8 +108,8 @@ export function apply(ctx, config) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: ROUTE,
-    handler: async (req, res) => {
-      if (rejectUntrusted(ctx, req, res)) return
+    auth: 'required',
+    handler: async (req, res, peer) => {
       if (req.method !== 'POST') {
         res.statusCode = 405
         res.setHeader('allow', 'POST')
@@ -133,13 +136,14 @@ export function apply(ctx, config) {
         sendJson(res, 404, { ok: false, error: 'unknown-feature', value: { features: enabled } })
         return
       }
-      const handler = feature.rpc?.[String(request.op ?? '')]
+      const handler = typeof request.op === 'string' && Object.hasOwn(feature.rpc ?? {}, request.op)
+        ? feature.rpc[request.op] : undefined
       if (typeof handler !== 'function') {
         sendJson(res, 400, { ok: false, error: 'unknown-op' })
         return
       }
       try {
-        const value = await handler(request.payload ?? {}, ctx)
+        const value = await handler(request.payload ?? {}, ctx, { peer, request: req })
         sendJson(res, 200, { ok: true, value: value ?? null })
       } catch (error) {
         warn(`[${String(request.feature)}] op '${String(request.op)}' failed: ${error instanceof Error ? error.message : String(error)}`)

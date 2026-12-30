@@ -8,6 +8,9 @@ DeepSeek Harness UI 强化套件：一个 bundle，多个可独立开关的功�
 |---|---|---|
 | `workspace-recency` | 侧栏工作区按「最近更新」排序（规则同会话列表），并支持右键置顶 | [docs/features/workspace-recency.md](../../docs/features/workspace-recency.md) |
 | `open-in-dsh` | Windows 资源管理器右键「在 DeepSeek Harness 中打开」 | [docs/features/open-in-dsh.md](../../docs/features/open-in-dsh.md) |
+| `open-in-new-window` | Windows 工作区或会话右键「在新窗口打开」 | [使用说明](../../docs/features/open-in-new-window.md) |
+
+右键侧栏的工作区或未归档会话，也可以点行尾「⋯」，选择「在新窗口打开」。新窗口优先使用 Chrome，找不到时使用 Edge，并禁用浏览器账户同步与首次运行引导。它以本机所有者身份连接当前 DSH，每次开窗使用独立于日常浏览器、也不与其他副窗共享的浏览器配置目录。工作区进入新会话页，会话打开原记录。完全退出 DSH 后副窗将断开。
 
 ## 安装
 
@@ -28,6 +31,7 @@ config:
   features:
     workspace-recency: true
     open-in-dsh: true
+    open-in-new-window: true
 ```
 
 用户在自己的 profile patch 里覆盖时，需要整块复制该行（覆盖层替换整个 `config`）。可以写成对象覆盖功能的默认参数，例如：
@@ -36,6 +40,7 @@ config:
 features:
   workspace-recency: { enabled: true, reconcileSeconds: 30 }
   open-in-dsh: { enabled: true, autoInstall: false }
+  open-in-new-window: true
 ```
 
 ## 开发

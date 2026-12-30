@@ -102,7 +102,7 @@ uiEx.define({
 - `op: '$features'` —— 套件级，返回 `{ features: ['workspace-recency', 'open-in-dsh'] }`。
 - 其余 —— 派发到 `feature.rpc[op](payload, ctx)`。
 
-响应：`{ ok: true, value }` 或 `{ ok: false, error, message? }`。路由带 `connection.requestRejection` 同源栅栏，并限制请求体大小（1 MiB）。
+响应：`{ ok: true, value }` 或 `{ ok: false, error, message? }`。路由注册为 `auth: 'required'`，由 Web Server 的准入同时完成 Host/Origin 栅栏与 Peer 认证，并限制请求体大小（1 MiB）。
 
 ## 功能开关
 

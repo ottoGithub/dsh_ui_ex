@@ -11,6 +11,9 @@
 uiEx.define({
   id: 'open-in-dsh',
   setup(ctx, api) {
+    // Secondary app windows must never win the race for Explorer's main-window queue.
+    if (window.location.hash === '#ui-ex-window' || window.location.hash.startsWith('#ui-ex-window=')) return
+
     /** Hand-off polling period; the route costs one directory read. */
     const POLL_MS = 800
 

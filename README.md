@@ -8,6 +8,7 @@ DeepSeek Harness（DSH）UI 强化套件。仓库里只有一个可安装的 bun
 |---|---|
 | `workspace-recency` | 侧栏工作区按「最近更新」排序（规则同会话列表），支持右键 / 「⋯」菜单置顶，图标与会话行一致 —— [文档](docs/features/workspace-recency.md) |
 | `open-in-dsh` | Windows 资源管理器右键「在 DeepSeek Harness 中打开」，把该文件夹作为工作区在当前窗口打开 —— [文档](docs/features/open-in-dsh.md) |
+| `open-in-new-window` | Windows 本机右键工作区或会话，选择「在新窗口打开」。独立窗口连接当前 DSH 后端，保留原窗口选择。[使用说明](docs/features/open-in-new-window.md) |
 
 ## 安装
 
@@ -31,6 +32,7 @@ config:
   features:
     workspace-recency: true
     open-in-dsh: true
+    open-in-new-window: true
 ```
 
 在自己的 profile patch 里覆盖时**整块复制该行**（覆盖层替换整个 `config`），可以顺带改功能参数：
@@ -39,6 +41,7 @@ config:
 features:
   workspace-recency: { enabled: true, reconcileSeconds: 30 }
   open-in-dsh: { enabled: true, autoInstall: false }
+  open-in-new-window: true
 ```
 
 ## 仓库结构
@@ -62,6 +65,7 @@ dsh_ui_ex/
 ```powershell
 node scripts/build.mjs                                # 重写 client.js 与 features.generated.js
 node scripts/check.mjs                                # 产物新鲜度 / 语法 / id 配对 / 路由 / patch / 图标
+node --test tests/open-in-new-window.test.mjs         # 新窗口导航、登录交接和异常处理
 node scripts/new-feature.mjs sidebar-clock "侧栏时钟" "Sidebar clock"
 ```
 

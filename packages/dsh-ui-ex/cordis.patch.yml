@@ -15,3 +15,4 @@
         features:
           workspace-recency: true
           open-in-dsh: true
+          open-in-new-window: true
